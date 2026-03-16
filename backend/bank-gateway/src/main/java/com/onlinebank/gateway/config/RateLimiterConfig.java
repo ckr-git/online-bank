@@ -3,11 +3,18 @@ package com.onlinebank.gateway.config;
 import org.springframework.cloud.gateway.filter.ratelimit.KeyResolver;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.util.StringUtils;
 import reactor.core.publisher.Mono;
 
 @Configuration
 public class RateLimiterConfig {
+
+    @Bean
+    @Primary
+    public KeyResolver apiKeyResolver() {
+        return exchange -> Mono.just(exchange.getRequest().getPath().pathWithinApplication().value());
+    }
 
     @Bean
     public KeyResolver userKeyResolver() {
@@ -30,10 +37,5 @@ public class RateLimiterConfig {
             }
             return Mono.just("unknown-ip");
         };
-    }
-
-    @Bean
-    public KeyResolver apiKeyResolver() {
-        return exchange -> Mono.just(exchange.getRequest().getPath().pathWithinApplication().value());
     }
 }

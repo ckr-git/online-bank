@@ -27,5 +27,8 @@ docker/logs/
 .env
 .env.local
 
+# Claude internal state (not for repo)
+.claude/test-state.json
+
 # MCP
 .mcp.json
