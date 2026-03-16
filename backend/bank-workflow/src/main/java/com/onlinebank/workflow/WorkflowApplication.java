@@ -6,7 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication(scanBasePackages = "com.onlinebank")
-@MapperScan({"com.onlinebank.workflow.mapper", "com.onlinebank.common"})
+@MapperScan(value = {"com.onlinebank.workflow.mapper", "com.onlinebank.common"}, annotationClass = org.apache.ibatis.annotations.Mapper.class)
 @EnableScheduling
 public class WorkflowApplication {
     public static void main(String[] args) {

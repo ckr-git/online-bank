@@ -27,7 +27,26 @@ bank:
       enabled: true
 
 rocketmq:
-  name-server: ${ROCKETMQ_NAMESRV:localhost:19876}
+  name-server: ${ROCKETMQ_NAMESRV:10.130.162.140:19876}
+  producer:
+    group: account-producer-group
+  consumer:
+    group: account-consumer-group
+
+service:
+  risk:
+    url: ${SERVICE_RISK_URL:http://localhost:8086}
+  workflow:
+    url: ${SERVICE_WORKFLOW_URL:http://localhost:8084}
+
+spring.cloud.openfeign.circuitbreaker.enabled: true
+
+resilience4j.circuitbreaker:
+  instances:
+    bank-risk:
+      slidingWindowSize: 10
+      failureRateThreshold: 50
+      waitDurationInOpenState: 30s
 
 mybatis-plus:
   mapper-locations: classpath:mapper/*.xml

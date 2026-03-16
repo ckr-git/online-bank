@@ -10,25 +10,28 @@ import com.onlinebank.account.mapper.CreditBillMapper;
 import com.onlinebank.account.mapper.CreditCardMapper;
 import com.onlinebank.account.service.CreditCardService;
 import com.onlinebank.common.exception.BizException;
+import com.onlinebank.common.outbox.OutboxRepository;
 import com.onlinebank.common.result.ResultCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.security.SecureRandom;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CreditCardServiceImpl implements CreditCardService {
 
     private final CreditCardMapper cardMapper;
     private final CreditBillMapper billMapper;
+    private final OutboxRepository outboxRepository;
 
     private static final Map<Integer, String> CARD_TYPE_MAP = Map.of(
         1, "普卡", 2, "金卡", 3, "白金卡"
@@ -66,7 +69,57 @@ public class CreditCardServiceImpl implements CreditCardService {
         card.setApplyDate(LocalDate.now());
         cardMapper.insert(card);
 
+        outboxRepository.save("CREDIT_CARD", card.getId().toString(), "WORKFLOW_START_REQUEST", Map.of(
+                "definitionName", "CARD_APPROVAL",
+                "bizType", "CREDIT_CARD",
+                "bizId", card.getId().toString(),
+                "initiatorId", userId
+        ));
+
+        outboxRepository.save("CREDIT_CARD", card.getId().toString(), "CARD_SUBMITTED", Map.of(
+                "userId", userId,
+                "cardId", card.getId(),
+                "cardType", card.getCardType(),
+                "creditLimit", limit
+        ));
+
         return card.getId();
+    }
+
+    @Override
+    @Transactional
+    public void onApproved(String cardId) {
+        CreditCard card = cardMapper.selectById(Long.parseLong(cardId));
+        if (card == null) {
+            log.warn("CreditCard not found for approval: {}", cardId);
+            return;
+        }
+        card.setStatus(2);
+        card.setApproveDate(LocalDate.now());
+        cardMapper.updateById(card);
+
+        outboxRepository.save("CREDIT_CARD", cardId, "CARD_APPROVED", Map.of(
+                "userId", card.getUserId(),
+                "cardNo", card.getCardNo(),
+                "cardType", card.getCardType(),
+                "creditLimit", card.getCreditLimit()
+        ));
+        log.info("CreditCard approved: {}", cardId);
+    }
+
+    @Override
+    @Transactional
+    public void onRejected(String cardId) {
+        CreditCard card = cardMapper.selectById(Long.parseLong(cardId));
+        if (card == null) return;
+        card.setStatus(4);
+        cardMapper.updateById(card);
+
+        outboxRepository.save("CREDIT_CARD", cardId, "CARD_REJECTED", Map.of(
+                "userId", card.getUserId(),
+                "cardId", cardId
+        ));
+        log.info("CreditCard rejected: {}", cardId);
     }
 
     private String generateCardNo() {
@@ -141,6 +194,13 @@ public class CreditCardServiceImpl implements CreditCardService {
 
         card.setAvailableLimit(card.getAvailableLimit().add(repayAmount));
         cardMapper.updateById(card);
+
+        outboxRepository.save("CREDIT_CARD", card.getId().toString(), "CARD_REPAID", Map.of(
+                "userId", userId,
+                "cardId", card.getId(),
+                "billId", bill.getId(),
+                "amount", repayAmount
+        ));
     }
 
     private CreditCardVO toCardVO(CreditCard card) {

@@ -10,4 +10,6 @@ public interface TransferService {
     List<Payee> listPayees(Long userId);
     Long addPayee(Long userId, PayeeRequest request);
     void deletePayee(Long userId, Long payeeId);
+    void onApproved(String bizId);
+    void onRejected(String bizId);
 }

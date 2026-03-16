@@ -11,6 +11,7 @@ import com.onlinebank.account.mapper.AccountMapper;
 import com.onlinebank.account.mapper.DepositMapper;
 import com.onlinebank.account.service.DepositService;
 import com.onlinebank.common.exception.BizException;
+import com.onlinebank.common.outbox.OutboxRepository;
 import com.onlinebank.common.result.ResultCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,7 @@ public class DepositServiceImpl implements DepositService {
 
     private final DepositMapper depositMapper;
     private final AccountMapper accountMapper;
+    private final OutboxRepository outboxRepository;
 
     private static final Map<Integer, BigDecimal> RATE_MAP = Map.of(
         3, new BigDecimal("0.011"),
@@ -65,6 +67,14 @@ public class DepositServiceImpl implements DepositService {
         deposit.setEndDate(LocalDate.now().plusMonths(request.getTerm()));
         deposit.setStatus(1);
         depositMapper.insert(deposit);
+
+        outboxRepository.save("DEPOSIT", deposit.getId().toString(), "DEPOSIT_CREATED", Map.of(
+                "userId", userId,
+                "depositId", deposit.getId(),
+                "amount", deposit.getAmount(),
+                "term", deposit.getTerm(),
+                "rate", rate
+        ));
 
         return deposit.getId();
     }
@@ -106,6 +116,12 @@ public class DepositServiceImpl implements DepositService {
 
         deposit.setStatus(3);
         depositMapper.updateById(deposit);
+
+        outboxRepository.save("DEPOSIT", deposit.getId().toString(), "DEPOSIT_WITHDRAWN", Map.of(
+                "userId", userId,
+                "depositId", deposit.getId(),
+                "amount", totalReturn
+        ));
     }
 
     private DepositVO toVO(Deposit deposit) {

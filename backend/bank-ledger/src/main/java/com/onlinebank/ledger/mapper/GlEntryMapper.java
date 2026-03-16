@@ -1,5 +1,6 @@
 package com.onlinebank.ledger.mapper;
 
+import org.apache.ibatis.annotations.Mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.onlinebank.ledger.entity.GlEntry;
 import org.apache.ibatis.annotations.Insert;
@@ -10,6 +11,7 @@ import org.apache.ibatis.annotations.Select;
 import java.math.BigDecimal;
 import java.util.List;
 
+@Mapper
 public interface GlEntryMapper extends BaseMapper<GlEntry> {
     @Insert("INSERT INTO t_gl_entry(journal_id, gl_account_id, debit_amount, credit_amount, currency, summary, created_at) " +
             "VALUES(#{journalId}, #{glAccountId}, #{debitAmount}, #{creditAmount}, #{currency}, #{summary}, #{createdAt})")

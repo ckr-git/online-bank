@@ -66,6 +66,10 @@ public enum ResultCode {
     RISK_BLACKLISTED(9005, "账户已被列入黑名单"),
     RISK_RULE_CODE_EXISTS(9006, "规则编码已存在"),
 
+    // 转账风控 3xxx
+    TRANSFER_RISK_REJECTED(3003, "转账被风控拒绝"),
+    LOAN_RISK_REJECTED(3004, "贷款申请被风控拒绝"),
+
     // 记账相关 10xxx
     LEDGER_ACCOUNT_NOT_FOUND(10001, "会计科目不存在"),
     LEDGER_IMBALANCED(10002, "借贷不平衡"),

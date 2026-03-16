@@ -12,15 +12,19 @@ import com.onlinebank.account.mapper.PayeeMapper;
 import com.onlinebank.account.mapper.TransactionMapper;
 import com.onlinebank.account.service.TransferService;
 import com.onlinebank.common.exception.BizException;
+import com.onlinebank.common.outbox.OutboxRepository;
 import com.onlinebank.common.result.ResultCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class TransferServiceImpl implements TransferService {
@@ -28,18 +32,17 @@ public class TransferServiceImpl implements TransferService {
     private final AccountMapper accountMapper;
     private final TransactionMapper transactionMapper;
     private final PayeeMapper payeeMapper;
+    private final OutboxRepository outboxRepository;
 
     private static final BigDecimal SINGLE_LIMIT = new BigDecimal("50000");
 
     @Override
     @Transactional
     public String transfer(Long userId, TransferRequest request) {
-        // 限额校验
         if (request.getAmount().compareTo(SINGLE_LIMIT) > 0) {
             throw new BizException(ResultCode.TRANSFER_LIMIT_EXCEEDED);
         }
 
-        // 查询付款账户（悲观锁）
         Account fromAcc = accountMapper.selectOne(
             new LambdaQueryWrapper<Account>()
                 .eq(Account::getAccountNo, request.getFromAccount())
@@ -49,7 +52,6 @@ public class TransferServiceImpl implements TransferService {
             throw new BizException(ResultCode.ACCOUNT_NOT_FOUND);
         }
 
-        // 加锁重新读取，防止并发竞态
         fromAcc = accountMapper.selectForUpdate(fromAcc.getId());
         if (fromAcc.getStatus() != 1) {
             throw new BizException(ResultCode.ACCOUNT_FROZEN);
@@ -58,16 +60,13 @@ public class TransferServiceImpl implements TransferService {
             throw new BizException(ResultCode.BALANCE_NOT_ENOUGH);
         }
 
-        // 生成交易流水号
         String txNo = "TX" + System.currentTimeMillis() + IdUtil.fastSimpleUUID().substring(0, 8);
 
-        // 原子扣款（带余额校验）
         int rows = accountMapper.deductBalance(fromAcc.getId(), request.getAmount());
         if (rows == 0) {
             throw new BizException(ResultCode.BALANCE_NOT_ENOUGH);
         }
 
-        // 入账（如果是行内转账）
         Account toAcc = accountMapper.selectOne(
             new LambdaQueryWrapper<Account>()
                 .eq(Account::getAccountNo, request.getToAccount())
@@ -76,7 +75,6 @@ public class TransferServiceImpl implements TransferService {
             accountMapper.addBalance(toAcc.getId(), request.getAmount());
         }
 
-        // 记录交易
         Transaction tx = new Transaction();
         tx.setId(IdUtil.getSnowflakeNextId());
         tx.setTxNo(txNo);
@@ -89,7 +87,28 @@ public class TransferServiceImpl implements TransferService {
         tx.setCreatedAt(LocalDateTime.now());
         transactionMapper.insert(tx);
 
+        outboxRepository.save("TRANSFER", txNo, "TRANSFER_SUCCESS", Map.of(
+                "userId", userId,
+                "txNo", txNo,
+                "fromAccount", request.getFromAccount(),
+                "payeeName", request.getToAccount(),
+                "toAccount", request.getToAccount(),
+                "amount", request.getAmount()
+        ));
+
         return txNo;
+    }
+
+    @Override
+    @Transactional
+    public void onApproved(String txNo) {
+        log.info("Transfer approved via workflow: {}", txNo);
+    }
+
+    @Override
+    @Transactional
+    public void onRejected(String txNo) {
+        log.info("Transfer rejected via workflow: {}", txNo);
     }
 
     @Override

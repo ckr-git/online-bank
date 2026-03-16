@@ -50,5 +50,40 @@
     "registerButton": "Sign Up",
     "goToRegister": "Register",
     "goToLogin": "Sign In"
+  },
+  "workflow": {
+    "status": {
+      "PENDING_REVIEW": "Pending Review",
+      "RISK_CHECK": "Risk Check",
+      "MANAGER_REVIEW": "Manager Review",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "submitted": "Your application has been submitted and is under review",
+    "timeline": {
+      "submitted": "Submitted",
+      "riskCheck": "Risk Check",
+      "managerReview": "Manager Review",
+      "result": "Result"
+    }
+  },
+  "risk": {
+    "decision": {
+      "REVIEW": "Your transaction requires manual review. Please wait.",
+      "REJECT": "Transaction rejected by risk control"
+    }
+  },
+  "notification": {
+    "title": "Notifications",
+    "markAllRead": "Mark All Read",
+    "markRead": "Mark Read",
+    "empty": "No notifications",
+    "unread": "Unread",
+    "all": "All",
+    "new": "New",
+    "read": "Read",
+    "viewAll": "View All",
+    "markedRead": "Marked as read",
+    "allMarkedRead": "All marked as read"
   }
 }

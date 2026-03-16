@@ -50,5 +50,40 @@
     "registerButton": "注册",
     "goToRegister": "去注册",
     "goToLogin": "去登录"
+  },
+  "workflow": {
+    "status": {
+      "PENDING_REVIEW": "审核中",
+      "RISK_CHECK": "风控审核",
+      "MANAGER_REVIEW": "经理审批",
+      "APPROVED": "已通过",
+      "REJECTED": "已拒绝"
+    },
+    "submitted": "您的申请已提交，正在审核中",
+    "timeline": {
+      "submitted": "已提交",
+      "riskCheck": "风控审核",
+      "managerReview": "经理审批",
+      "result": "审批结果"
+    }
+  },
+  "risk": {
+    "decision": {
+      "REVIEW": "您的操作需要人工审核，请耐心等待",
+      "REJECT": "操作被风控系统拒绝"
+    }
+  },
+  "notification": {
+    "title": "通知中心",
+    "markAllRead": "全部已读",
+    "markRead": "标为已读",
+    "empty": "暂无通知",
+    "unread": "未读",
+    "all": "全部",
+    "new": "新",
+    "read": "已读",
+    "viewAll": "查看全部",
+    "markedRead": "已标为已读",
+    "allMarkedRead": "已全部标为已读"
   }
 }

@@ -5,8 +5,17 @@ import com.onlinebank.auth.entity.AdminUserRole;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
 import java.util.List;
 
+@Mapper
 public interface AdminUserRoleMapper extends BaseMapper<AdminUserRole> {
 
     @Select("SELECT r.role_code FROM t_admin_user_role ur " +

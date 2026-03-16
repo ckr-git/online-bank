@@ -12,8 +12,10 @@ import com.onlinebank.account.mapper.LoanMapper;
 import com.onlinebank.account.mapper.RepaymentPlanMapper;
 import com.onlinebank.account.service.LoanService;
 import com.onlinebank.common.exception.BizException;
+import com.onlinebank.common.outbox.OutboxRepository;
 import com.onlinebank.common.result.ResultCode;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,12 +28,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class LoanServiceImpl implements LoanService {
 
     private final LoanMapper loanMapper;
     private final RepaymentPlanMapper repaymentPlanMapper;
+    private final OutboxRepository outboxRepository;
 
     private static final Map<Integer, String> PRODUCT_TYPE_MAP = Map.of(
         1, "信用贷", 2, "房贷", 3, "车贷"
@@ -74,7 +78,84 @@ public class LoanServiceImpl implements LoanService {
         loan.setApplyDate(LocalDate.now());
         loanMapper.insert(loan);
 
+        outboxRepository.save("LOAN", loan.getLoanNo(), "WORKFLOW_START_REQUEST", Map.of(
+                "definitionName", "LOAN_APPROVAL",
+                "bizType", "LOAN",
+                "bizId", loan.getLoanNo(),
+                "initiatorId", userId
+        ));
+
+        outboxRepository.save("LOAN", loan.getLoanNo(), "LOAN_SUBMITTED", Map.of(
+                "userId", userId,
+                "loanNo", loan.getLoanNo(),
+                "amount", loan.getAmount(),
+                "productType", loan.getProductType(),
+                "rate", loan.getRate()
+        ));
+
         return loan.getId();
+    }
+
+    @Override
+    @Transactional
+    public void onApproved(String loanNo) {
+        Loan loan = loanMapper.selectOne(
+                new LambdaQueryWrapper<Loan>().eq(Loan::getLoanNo, loanNo));
+        if (loan == null) {
+            log.warn("Loan not found for approval callback: {}", loanNo);
+            return;
+        }
+        loan.setStatus(2);
+        loan.setApproveDate(LocalDate.now());
+        loanMapper.updateById(loan);
+
+        generateRepaymentPlan(loan);
+
+        outboxRepository.save("LOAN", loanNo, "LOAN_APPROVED", Map.of(
+                "userId", loan.getUserId(),
+                "loanNo", loanNo,
+                "amount", loan.getAmount(),
+                "rate", loan.getRate()
+        ));
+        log.info("Loan approved: {}", loanNo);
+    }
+
+    @Override
+    @Transactional
+    public void onRejected(String loanNo) {
+        Loan loan = loanMapper.selectOne(
+                new LambdaQueryWrapper<Loan>().eq(Loan::getLoanNo, loanNo));
+        if (loan == null) return;
+        loan.setStatus(4);
+        loanMapper.updateById(loan);
+
+        outboxRepository.save("LOAN", loanNo, "LOAN_REJECTED", Map.of(
+                "userId", loan.getUserId(),
+                "loanNo", loanNo
+        ));
+        log.info("Loan rejected: {}", loanNo);
+    }
+
+    private void generateRepaymentPlan(Loan loan) {
+        long existCount = repaymentPlanMapper.selectCount(
+                new LambdaQueryWrapper<RepaymentPlan>().eq(RepaymentPlan::getLoanId, loan.getId()));
+        if (existCount > 0) return;
+
+        BigDecimal monthlyRate = loan.getRate().divide(new BigDecimal("12"), 10, RoundingMode.HALF_UP);
+        BigDecimal monthlyPayment = calcMonthlyPayment(loan);
+
+        for (int i = 1; i <= loan.getTerm(); i++) {
+            RepaymentPlan plan = new RepaymentPlan();
+            plan.setId(IdUtil.getSnowflakeNextId());
+            plan.setLoanId(loan.getId());
+            plan.setPeriod(i);
+            plan.setDueDate(loan.getApproveDate().plusMonths(i));
+            plan.setTotalAmount(monthlyPayment);
+            plan.setPrincipal(loan.getAmount().divide(new BigDecimal(loan.getTerm()), 2, RoundingMode.HALF_UP));
+            plan.setInterest(monthlyPayment.subtract(plan.getPrincipal()));
+            plan.setStatus(1);
+            repaymentPlanMapper.insert(plan);
+        }
     }
 
     private String generateLoanNo() {
@@ -149,6 +230,14 @@ public class LoanServiceImpl implements LoanService {
             loan.setStatus(3);
             loanMapper.updateById(loan);
         }
+
+        outboxRepository.save("LOAN", loan.getLoanNo(), "LOAN_REPAID", Map.of(
+                "userId", userId,
+                "loanNo", loan.getLoanNo(),
+                "planId", planId,
+                "period", plan.getPeriod(),
+                "amount", plan.getTotalAmount()
+        ));
     }
 
     private LoanVO toVO(Loan loan) {

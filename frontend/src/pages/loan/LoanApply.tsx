@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Form, InputNumber, Select, Button, Card, message, Result } from 'antd'
 import { useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { loanApi } from '@/api/loan'
 import type { LoanApplyRequest } from '@/types/loan'
+import WorkflowTimeline from '@/components/WorkflowTimeline'
 
 const productOptions = [
   { value: 1, label: '信用贷 (1-30万, 1-36月, 4.5%-18%)' },
@@ -21,6 +23,7 @@ export default function LoanApply() {
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   const onFinish = async (values: LoanApplyRequest) => {
     setLoading(true)
@@ -42,15 +45,25 @@ export default function LoanApply() {
     return (
       <Card>
         <Result
-          status="success"
-          title="贷款申请已提交"
-          subTitle="我们将在1-3个工作日内审核您的申请"
+          status="info"
+          title={t('workflow.submitted')}
           extra={[
             <Button type="primary" key="list" onClick={() => navigate('/loan')}>
               查看我的贷款
             </Button>,
           ]}
         />
+        <div style={{ maxWidth: 400, margin: '0 auto' }}>
+          <WorkflowTimeline
+            steps={[
+              t('workflow.timeline.submitted'),
+              t('workflow.timeline.riskCheck'),
+              t('workflow.timeline.managerReview'),
+              t('workflow.timeline.result'),
+            ]}
+            currentStep={1}
+          />
+        </div>
       </Card>
     )
   }

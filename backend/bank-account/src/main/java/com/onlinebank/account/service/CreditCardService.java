@@ -9,4 +9,6 @@ public interface CreditCardService {
     CreditCardVO getById(Long userId, Long cardId);
     List<CreditBillVO> getBills(Long userId, Long cardId);
     void repay(Long userId, CreditRepayRequest request);
+    void onApproved(String bizId);
+    void onRejected(String bizId);
 }

@@ -11,4 +11,6 @@ public interface LoanService {
     LoanVO getById(Long userId, Long loanId);
     List<RepaymentPlanVO> getRepaymentPlan(Long userId, Long loanId);
     void repay(Long userId, Long loanId, Long planId);
+    void onApproved(String bizId);
+    void onRejected(String bizId);
 }

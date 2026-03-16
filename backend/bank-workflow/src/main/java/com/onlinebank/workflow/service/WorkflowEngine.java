@@ -8,4 +8,5 @@ public interface WorkflowEngine {
     void reject(Long taskId, Long operatorId, String operatorRoles, String comment);
     void returnTask(Long taskId, Long operatorId, String operatorRoles, String comment);
     void cancel(Long instanceId, Long operatorId, String comment);
+    boolean hasActiveInstance(String bizType, String bizId);
 }

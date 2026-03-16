@@ -2,11 +2,27 @@ package com.onlinebank.risk.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.onlinebank.risk.entity.RiskDecision;
+import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.*;
 
 import java.math.BigDecimal;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Mapper;
 import java.time.LocalDateTime;
 
+@Mapper
 public interface RiskDecisionMapper extends BaseMapper<RiskDecision> {
 
     @Insert("INSERT INTO t_risk_decision(request_id, user_id, biz_type, biz_id, score, decision, matched_rules, feature_snapshot, created_at) " +

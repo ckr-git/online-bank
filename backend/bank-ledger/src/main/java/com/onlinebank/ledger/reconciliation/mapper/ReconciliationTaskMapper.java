@@ -2,10 +2,12 @@ package com.onlinebank.ledger.reconciliation.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.onlinebank.ledger.reconciliation.entity.ReconciliationTask;
+import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.*;
 
 import java.time.LocalDateTime;
 
+@Mapper
 public interface ReconciliationTaskMapper extends BaseMapper<ReconciliationTask> {
 
     @Insert("INSERT INTO t_reconciliation_task(recon_type, biz_date, status, total_count, match_count, diff_count, started_at, created_at) " +

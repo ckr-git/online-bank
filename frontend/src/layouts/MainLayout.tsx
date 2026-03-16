@@ -15,6 +15,7 @@ import { useUserStore } from '@/stores/userStore'
 import { useTranslation } from 'react-i18next'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import ThemeToggle from '@/components/ThemeToggle'
+import NotificationBell from '@/components/NotificationBell'
 
 const { Sider, Header, Content } = Layout
 
@@ -66,6 +67,7 @@ export default function MainLayout() {
       <Layout>
         <Header style={styles.header}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <NotificationBell />
             <LanguageSwitcher />
             <ThemeToggle />
             <span

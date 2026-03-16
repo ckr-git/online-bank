@@ -278,4 +278,14 @@ public class WorkflowEngineImpl implements WorkflowEngine {
     }
 
     private record WorkflowEvent(Long instanceId, String bizType, String bizId, String state, String actionType) {}
+
+    @Override
+    public boolean hasActiveInstance(String bizType, String bizId) {
+        return instanceMapper.selectCount(
+                new LambdaQueryWrapper<WorkflowInstance>()
+                        .eq(WorkflowInstance::getBizType, bizType)
+                        .eq(WorkflowInstance::getBizId, bizId)
+                        .eq(WorkflowInstance::getStatus, STATUS_ACTIVE)
+        ) > 0;
+    }
 }

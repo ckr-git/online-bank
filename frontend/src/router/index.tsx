@@ -18,6 +18,7 @@ import HoldingList from '@/pages/finance/HoldingList'
 import CardList from '@/pages/creditCard/CardList'
 import CardApply from '@/pages/creditCard/CardApply'
 import BillList from '@/pages/creditCard/BillList'
+import NotificationList from '@/pages/notification/NotificationList'
 import AdminLogin from '@/pages/admin/AdminLogin'
 import AdminLayout from '@/layouts/AdminLayout'
 import AdminGuard from '@/router/AdminGuard'
@@ -52,6 +53,7 @@ export const router = createBrowserRouter([
       { path: '/credit-card', element: <CardList /> },
       { path: '/credit-card/apply', element: <CardApply /> },
       { path: '/credit-card/:id/bills', element: <BillList /> },
+      { path: '/notifications', element: <NotificationList /> },
     ],
   },
   { path: '/admin/login', element: <AdminLogin /> },

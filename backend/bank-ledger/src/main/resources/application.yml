@@ -20,6 +20,13 @@ mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
 
+rocketmq:
+  name-server: ${ROCKETMQ_NAMESRV:10.130.162.140:19876}
+  producer:
+    group: ledger-producer-group
+  consumer:
+    group: ledger-consumer-group
+
 management:
   endpoints:
     web:

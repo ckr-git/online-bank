@@ -2,16 +2,6 @@
 
 一个准企业级的在线银行系统，包含完整的客户端门户和管理后台，涵盖账户管理、转账、存款、贷款、理财、信用卡等核心银行业务。
 
-## 系统截图
-
-| 客户端登录 | 账户总览 | 理财产品 |
-|:---:|:---:|:---:|
-| ![登录](screenshots/01-login.png) | ![账户](screenshots/02-account-overview.png) | ![理财](screenshots/03-finance-products.png) |
-
-| 管理后台仪表盘 | 产品排行报表 | 审计日志 |
-|:---:|:---:|:---:|
-| ![仪表盘](screenshots/04-admin-dashboard.png) | ![报表](screenshots/05-admin-product-ranking.png) | ![审计](screenshots/06-admin-audit-logs.png) |
-
 ## 技术栈
 
 ### 前端
@@ -70,6 +60,9 @@ Frontend (React SPA)
 - **风控规则引擎** — 硬规则/阈值/频次/地理/设备 5 类规则
 - **复式记账** — 会计科目表 + 借贷平衡校验 + 余额投影
 - **分布式事务** — Saga 协调器 + Outbox + RocketMQ
+- **跨服务事件驱动** — 域事件 → Outbox → RocketMQ → 消费者 (通知/工作流/记账)
+- **通知系统** — 17 种模板 + 站内信 + 前端轮询 + 铃铛实时提醒
+- **OpenFeign 集成** — 风控服务调用 + CircuitBreaker 熔断降级
 - **定时任务** — ShedLock 分布式锁 + 6 个批处理任务
 - **限流降级** — Redis 令牌桶限流 + Resilience4j 熔断
 - **可观测性** — Prometheus 指标 + Grafana 面板 + JSON 结构化日志
@@ -112,12 +105,24 @@ docker-compose up -d
 ### 本地开发
 
 ```bash
-# 启动基础设施
-cd docker && docker-compose up -d postgres redis
+# 启动基础设施 (PostgreSQL + Redis + RocketMQ)
+cd docker && docker-compose up -d postgres redis rocketmq-namesrv rocketmq-broker
 
-# 后端 (任选一个服务)
+# 后端 — 构建全部模块
 cd backend && mvn clean install -DskipTests
-cd bank-auth && mvn spring-boot:run
+
+# 后端 — 启动各服务 (需设置环境变量)
+export DB_URL="jdbc:postgresql://localhost:15432/online_bank"
+export DB_USER="bank_user" DB_PASS="bank_pass_123"
+export SPRING_DATA_REDIS_HOST="localhost" SPRING_DATA_REDIS_PORT="16379"
+export SPRING_DATA_REDIS_PASSWORD="redis_pass_123"
+# 注意: ROCKETMQ_NAMESRV 需使用宿主机真实 IP (非 localhost)
+# 通过 ipconfig 获取本机 IP, 例如:
+export ROCKETMQ_NAMESRV="<your-host-ip>:19876"
+
+java -jar bank-auth/target/bank-auth-1.0.0.jar &
+java -jar bank-account/target/bank-account-1.0.0.jar &
+# ... 其他服务类似
 
 # 前端
 cd frontend && npm install && npm run dev
@@ -150,7 +155,7 @@ cd frontend && npm install && npm run dev
 │   │   ├── pages/admin/    — 管理后台 (6页面)
 │   │   ├── layouts/        — MainLayout + AdminLayout
 │   │   ├── i18n/           — 国际化 (zh-CN/en-US)
-│   │   ├── components/     — 公共组件 (ThemeToggle/LanguageSwitcher)
+│   │   ├── components/     — 公共组件 (ThemeToggle/LanguageSwitcher/NotificationBell/WorkflowTimeline)
 │   │   └── stores/         — Zustand 状态管理
 │   └── package.json
 ├── docker/

@@ -13,6 +13,7 @@ import com.onlinebank.account.mapper.FinanceHoldingMapper;
 import com.onlinebank.account.mapper.FinanceProductMapper;
 import com.onlinebank.account.service.FinanceService;
 import com.onlinebank.common.exception.BizException;
+import com.onlinebank.common.outbox.OutboxRepository;
 import com.onlinebank.common.result.ResultCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -33,6 +34,7 @@ public class FinanceServiceImpl implements FinanceService {
     private final FinanceProductMapper productMapper;
     private final FinanceHoldingMapper holdingMapper;
     private final AccountMapper accountMapper;
+    private final OutboxRepository outboxRepository;
 
     private static final Map<Integer, String> RISK_LEVEL_MAP = Map.of(
         1, "R1-低风险", 2, "R2-中低风险", 3, "R3-中风险", 4, "R4-中高风险"
@@ -78,13 +80,11 @@ public class FinanceServiceImpl implements FinanceService {
             throw new BizException(ResultCode.AMOUNT_BELOW_MINIMUM);
         }
 
-        // 验证账户归属并加锁
         com.onlinebank.account.entity.Account account = accountMapper.selectForUpdate(request.getAccountId());
         if (account == null || !account.getUserId().equals(userId)) {
             throw new BizException(ResultCode.ACCOUNT_NOT_FOUND);
         }
 
-        // 原子扣减余额
         int rows = accountMapper.deductBalance(request.getAccountId(), request.getAmount());
         if (rows == 0) {
             throw new BizException(ResultCode.BALANCE_NOT_ENOUGH);
@@ -102,6 +102,14 @@ public class FinanceServiceImpl implements FinanceService {
         holding.setBuyDate(LocalDate.now());
         holding.setStatus(1);
         holdingMapper.insert(holding);
+
+        outboxRepository.save("FINANCE", holding.getId().toString(), "FINANCE_PURCHASED", Map.of(
+                "userId", userId,
+                "holdingId", holding.getId(),
+                "productId", request.getProductId(),
+                "productName", product.getProductName(),
+                "amount", request.getAmount()
+        ));
 
         return holding.getId();
     }
@@ -128,7 +136,6 @@ public class FinanceServiceImpl implements FinanceService {
             throw new BizException(ResultCode.HOLDING_ALREADY_REDEEMED);
         }
 
-        // 计算赎回金额（本金 + 收益）
         BigDecimal redeemAmount = holding.getAmount();
         FinanceProduct product = productMapper.selectById(holding.getProductId());
         if (product != null) {
@@ -143,11 +150,16 @@ public class FinanceServiceImpl implements FinanceService {
             redeemAmount = redeemAmount.add(profit);
         }
 
-        // 返还到账户
         accountMapper.addBalance(holding.getAccountId(), redeemAmount);
 
         holding.setStatus(2);
         holdingMapper.updateById(holding);
+
+        outboxRepository.save("FINANCE", holdingId.toString(), "FINANCE_REDEEMED", Map.of(
+                "userId", userId,
+                "holdingId", holdingId,
+                "amount", redeemAmount
+        ));
     }
 
     private FinanceProductVO toProductVO(FinanceProduct product) {
