@@ -70,8 +70,7 @@ export default function LoanRepay() {
   ]
 
   return (
-    <div style={{ padding: 24, background: '#f0f2f5', minHeight: '100vh' }}>
-      <Card title="还款计划" extra={<Button onClick={() => navigate('/loan')}>返回列表</Button>}>
+    <Card title="还款计划" extra={<Button onClick={() => navigate('/loan')}>返回列表</Button>}>
         {loan && (
           <Descriptions bordered size="small" style={{ marginBottom: 24 }}>
             <Descriptions.Item label="贷款编号">{loan.loanNo}</Descriptions.Item>
@@ -84,6 +83,5 @@ export default function LoanRepay() {
         )}
         <Table dataSource={plans} columns={columns} rowKey="id" loading={loading} pagination={false} />
       </Card>
-    </div>
   )
 }

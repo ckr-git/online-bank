@@ -50,7 +50,8 @@ export default function AccountList() {
   const totalBalance = accounts.reduce((sum, a) => sum + a.balance, 0)
 
   const columns = [
-    { title: '交易时间', dataIndex: 'createdAt', key: 'createdAt' },
+    { title: '交易时间', dataIndex: 'createdAt', key: 'createdAt',
+      render: (v: string) => v ? new Date(v).toLocaleString('zh-CN') : '-' },
     { title: '交易类型', dataIndex: 'txType', key: 'txType',
       render: (t: number) => ['', '转账', '存款', '取款'][t] },
     { title: '金额', dataIndex: 'amount', key: 'amount',
@@ -60,7 +61,7 @@ export default function AccountList() {
   ]
 
   return (
-    <div style={{ padding: 24, background: '#f0f2f5', minHeight: '100vh' }}>
+    <>
       <h2>账户总览</h2>
       <Row gutter={16} style={{ marginBottom: 24 }}>
         <Col span={8}>
@@ -78,6 +79,6 @@ export default function AccountList() {
       <Card title="最近交易">
         <Table dataSource={transactions} columns={columns} rowKey="id" loading={loading} pagination={false} />
       </Card>
-    </div>
+    </>
   )
 }

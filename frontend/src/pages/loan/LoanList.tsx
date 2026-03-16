@@ -23,6 +23,8 @@ export default function LoanList() {
     try {
       const res = await loanApi.list()
       if (res.code === 200) setLoans(res.data || [])
+    } catch {
+      message.error('获取贷款列表失败')
     } finally {
       setLoading(false)
     }
@@ -45,10 +47,8 @@ export default function LoanList() {
   ]
 
   return (
-    <div style={{ padding: 24, background: '#f0f2f5', minHeight: '100vh' }}>
-      <Card title="我的贷款" extra={<Button type="primary" onClick={() => navigate('/loan/apply')}>申请贷款</Button>}>
+    <Card title="我的贷款" extra={<Button type="primary" onClick={() => navigate('/loan/apply')}>申请贷款</Button>}>
         <Table dataSource={loans} columns={columns} rowKey="id" loading={loading} />
       </Card>
-    </div>
   )
 }

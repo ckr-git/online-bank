@@ -18,12 +18,12 @@ export default function AccountDetail() {
 
   useEffect(() => {
     if (id) {
-      fetchAccount(Number(id))
-      fetchTransactions(Number(id))
+      fetchAccount(id)
+      fetchTransactions(id)
     }
   }, [id])
 
-  const fetchAccount = async (accountId: number) => {
+  const fetchAccount = async (accountId: string) => {
     try {
       const res = await accountApi.detail(accountId)
       if (res.code === 200) {
@@ -34,7 +34,7 @@ export default function AccountDetail() {
     }
   }
 
-  const fetchTransactions = async (accountId: number) => {
+  const fetchTransactions = async (accountId: string) => {
     setLoading(true)
     try {
       const res = await accountApi.transactions(accountId)
@@ -49,7 +49,8 @@ export default function AccountDetail() {
   }
 
   const columns = [
-    { title: '交易时间', dataIndex: 'createdAt', key: 'createdAt' },
+    { title: '交易时间', dataIndex: 'createdAt', key: 'createdAt',
+      render: (v: string) => v ? new Date(v).toLocaleString('zh-CN') : '-' },
     { title: '交易号', dataIndex: 'txNo', key: 'txNo' },
     { title: '类型', dataIndex: 'txType', key: 'txType',
       render: (t: number) => ['', '转账', '存款', '取款'][t] },
@@ -63,7 +64,7 @@ export default function AccountDetail() {
   if (!account) return null
 
   return (
-    <div style={{ padding: 24, background: '#f0f2f5', minHeight: '100vh' }}>
+    <>
       <Button onClick={() => navigate('/account')} style={{ marginBottom: 16 }}>
         返回
       </Button>
@@ -86,6 +87,6 @@ export default function AccountDetail() {
           loading={loading}
         />
       </Card>
-    </div>
+    </>
   )
 }

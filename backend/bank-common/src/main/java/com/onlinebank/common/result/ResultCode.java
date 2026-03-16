@@ -21,6 +21,8 @@ public enum ResultCode {
     ID_CARD_REGISTERED(1007, "身份证已注册"),
     TOKEN_EXPIRED(1008, "Token已过期"),
     TOKEN_INVALID(1009, "Token无效"),
+    ADMIN_NOT_FOUND(1010, "管理员不存在"),
+    ADMIN_ACCOUNT_LOCKED(1011, "管理员账户已锁定"),
 
     // 账户相关 2xxx
     ACCOUNT_NOT_FOUND(2001, "账户不存在"),
@@ -46,7 +48,32 @@ public enum ResultCode {
     HOLDING_ALREADY_REDEEMED(6003, "持仓已赎回"),
 
     // 信用卡相关 7xxx
-    BILL_STATUS_ERROR(7001, "账单状态不正确");
+    BILL_STATUS_ERROR(7001, "账单状态不正确"),
+
+    // 流程引擎相关 8xxx
+    WORKFLOW_NOT_FOUND(8001, "流程定义不存在"),
+    WORKFLOW_INSTANCE_NOT_FOUND(8002, "流程实例不存在"),
+    WORKFLOW_TASK_NOT_FOUND(8003, "流程任务不存在"),
+    WORKFLOW_TASK_ALREADY_PROCESSED(8004, "任务已处理"),
+    WORKFLOW_INVALID_TRANSITION(8005, "无效的状态转换"),
+    WORKFLOW_INSTANCE_COMPLETED(8006, "流程已结束"),
+
+    // 风控相关 9xxx
+    RISK_RULE_NOT_FOUND(9001, "风控规则不存在"),
+    RISK_EVALUATION_FAILED(9002, "风控评估失败"),
+    RISK_BLOCKED(9003, "交易被风控拦截"),
+    RISK_MANUAL_REVIEW(9004, "交易需人工审核"),
+    RISK_BLACKLISTED(9005, "账户已被列入黑名单"),
+    RISK_RULE_CODE_EXISTS(9006, "规则编码已存在"),
+
+    // 记账相关 10xxx
+    LEDGER_ACCOUNT_NOT_FOUND(10001, "会计科目不存在"),
+    LEDGER_IMBALANCED(10002, "借贷不平衡"),
+    LEDGER_JOURNAL_NOT_FOUND(10003, "会计凭证不存在"),
+    LEDGER_ALREADY_REVERSED(10004, "凭证已冲销"),
+    LEDGER_BALANCE_CONFLICT(10005, "余额更新冲突，请重试"),
+    LEDGER_POLICY_NOT_FOUND(10006, "记账策略不存在"),
+    LEDGER_POLICY_EXISTS(10007, "记账策略已存在");
 
     private final int code;
     private final String message;

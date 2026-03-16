@@ -4,6 +4,7 @@ import com.onlinebank.account.dto.FinanceBuyRequest;
 import com.onlinebank.account.dto.FinanceHoldingVO;
 import com.onlinebank.account.dto.FinanceProductVO;
 import com.onlinebank.account.service.FinanceService;
+import com.onlinebank.common.audit.Audited;
 import com.onlinebank.common.result.Result;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,7 @@ public class FinanceController {
         return Result.success(financeService.getProduct(id));
     }
 
+    @Audited(action = "FINANCE_BUY", resourceType = "FINANCE_HOLDING")
     @PostMapping("/buy")
     public Result<Long> buy(
             @RequestHeader("X-User-Id") Long userId,
@@ -40,6 +42,7 @@ public class FinanceController {
         return Result.success(financeService.listHoldings(userId));
     }
 
+    @Audited(action = "FINANCE_REDEEM", resourceType = "FINANCE_HOLDING")
     @PostMapping("/holdings/{id}/redeem")
     public Result<Void> redeem(
             @RequestHeader("X-User-Id") Long userId,

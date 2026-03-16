@@ -60,6 +60,55 @@ services:
     networks:
       - bank-network
 
+  rocketmq-broker:
+    image: apache/rocketmq:5.1.0
+    container_name: bank-rocketmq-broker
+    ports:
+      - "10911:10911"
+      - "10909:10909"
+    environment:
+      NAMESRV_ADDR: rocketmq-namesrv:9876
+    command: sh mqbroker -n rocketmq-namesrv:9876 --enable-proxy
+    depends_on:
+      - rocketmq-namesrv
+    volumes:
+      - ./data/rocketmq/broker/logs:/home/rocketmq/logs
+      - ./data/rocketmq/broker/store:/home/rocketmq/store
+    networks:
+      - bank-network
+
+  bank-gateway:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      args:
+        MODULE: bank-gateway
+    container_name: bank-gateway
+    ports:
+      - "8082:8082"
+    environment:
+      AUTH_SERVICE_URL: http://bank-auth:8081
+      ACCOUNT_SERVICE_URL: http://bank-account:8083
+      WORKFLOW_SERVICE_URL: http://bank-workflow:8084
+      NOTIFICATION_SERVICE_URL: http://bank-notification:8085
+      RISK_SERVICE_URL: http://bank-risk:8086
+      LEDGER_SERVICE_URL: http://bank-ledger:8087
+      REPORTING_SERVICE_URL: http://bank-reporting:8088
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_PASSWORD: redis_pass_123
+    depends_on:
+      - bank-auth
+      - bank-account
+      - bank-workflow
+      - bank-notification
+      - bank-risk
+      - bank-ledger
+      - bank-reporting
+      - redis
+    networks:
+      - bank-network
+
   bank-auth:
     build:
       context: ../backend
@@ -108,6 +157,124 @@ services:
     networks:
       - bank-network
 
+  bank-workflow:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      args:
+        MODULE: bank-workflow
+    container_name: bank-workflow
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/online_bank
+      SPRING_DATASOURCE_USERNAME: bank_user
+      SPRING_DATASOURCE_PASSWORD: bank_pass_123
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - bank-network
+
+  bank-notification:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      args:
+        MODULE: bank-notification
+    container_name: bank-notification
+    ports:
+      - "8085:8085"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/online_bank
+      SPRING_DATASOURCE_USERNAME: bank_user
+      SPRING_DATASOURCE_PASSWORD: bank_pass_123
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - bank-network
+
+  bank-risk:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      args:
+        MODULE: bank-risk
+    container_name: bank-risk
+    ports:
+      - "8086:8086"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/online_bank
+      SPRING_DATASOURCE_USERNAME: bank_user
+      SPRING_DATASOURCE_PASSWORD: bank_pass_123
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - bank-network
+
+  bank-ledger:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      args:
+        MODULE: bank-ledger
+    container_name: bank-ledger
+    ports:
+      - "8087:8087"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/online_bank
+      SPRING_DATASOURCE_USERNAME: bank_user
+      SPRING_DATASOURCE_PASSWORD: bank_pass_123
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - bank-network
+
+  bank-reporting:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+      args:
+        MODULE: bank-reporting
+    container_name: bank-reporting
+    ports:
+      - "8088:8088"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/online_bank
+      SPRING_DATASOURCE_USERNAME: bank_user
+      SPRING_DATASOURCE_PASSWORD: bank_pass_123
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - bank-network
+
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: bank-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    networks:
+      - bank-network
+
+  grafana:
+    image: grafana/grafana:10.4.0
+    container_name: bank-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    depends_on:
+      - prometheus
+    networks:
+      - bank-network
+
   frontend:
     build:
       context: ../frontend
@@ -116,6 +283,6 @@ services:
     ports:
       - "8080:80"
     depends_on:
-      - bank-auth
+      - bank-gateway
     networks:
       - bank-network

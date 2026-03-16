@@ -26,3 +26,6 @@ docker/logs/
 # Env
 .env
 .env.local
+
+# MCP
+.mcp.json

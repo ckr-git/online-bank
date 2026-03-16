@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { transferApi } from '@/api/transfer'
 import { accountApi } from '@/api/account'
 import type { Account } from '@/types/account'
-import type { Payee } from '@/types/transfer'
+import type { Payee, TransferRequest } from '@/types/transfer'
 
 export default function Transfer() {
   const [loading, setLoading] = useState(false)
@@ -18,12 +18,16 @@ export default function Transfer() {
   }, [])
 
   const fetchData = async () => {
-    const [accRes, payeeRes] = await Promise.all([
-      accountApi.list(),
-      transferApi.listPayees(),
-    ])
-    if (accRes.code === 200) setAccounts(accRes.data || [])
-    if (payeeRes.code === 200) setPayees(payeeRes.data || [])
+    try {
+      const [accRes, payeeRes] = await Promise.all([
+        accountApi.list(),
+        transferApi.listPayees(),
+      ])
+      if (accRes.code === 200) setAccounts(accRes.data || [])
+      if (payeeRes.code === 200) setPayees(payeeRes.data || [])
+    } catch {
+      message.error('获取数据失败')
+    }
   }
 
   const handlePayeeSelect = (payeeId: number) => {
@@ -33,7 +37,7 @@ export default function Transfer() {
     }
   }
 
-  const handleSubmit = async (values: any) => {
+  const handleSubmit = async (values: TransferRequest) => {
     setLoading(true)
     try {
       const res = await transferApi.transfer(values)
@@ -51,8 +55,7 @@ export default function Transfer() {
   }
 
   return (
-    <div style={{ padding: 24, background: '#f0f2f5', minHeight: '100vh' }}>
-      <Card title="转账汇款" style={{ maxWidth: 500, margin: '0 auto' }}>
+    <Card title="转账汇款" style={{ maxWidth: 500, margin: '0 auto' }}>
         <Form form={form} onFinish={handleSubmit} layout="vertical">
           <Form.Item
             name="fromAccount"
@@ -111,6 +114,5 @@ export default function Transfer() {
           </Form.Item>
         </Form>
       </Card>
-    </div>
   )
 }

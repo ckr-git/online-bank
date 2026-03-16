@@ -4,6 +4,7 @@ import com.onlinebank.account.dto.LoanApplyRequest;
 import com.onlinebank.account.dto.LoanVO;
 import com.onlinebank.account.dto.RepaymentPlanVO;
 import com.onlinebank.account.service.LoanService;
+import com.onlinebank.common.audit.Audited;
 import com.onlinebank.common.result.Result;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ public class LoanController {
 
     private final LoanService loanService;
 
+    @Audited(action = "LOAN_APPLY", resourceType = "LOAN")
     @PostMapping("/apply")
     public Result<Long> apply(
             @RequestHeader("X-User-Id") Long userId,
@@ -43,6 +45,7 @@ public class LoanController {
         return Result.success(loanService.getRepaymentPlan(userId, id));
     }
 
+    @Audited(action = "LOAN_REPAY", resourceType = "LOAN")
     @PostMapping("/{id}/repay/{planId}")
     public Result<Void> repay(
             @RequestHeader("X-User-Id") Long userId,

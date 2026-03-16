@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { depositApi } from '@/api/deposit'
 import { accountApi } from '@/api/account'
 import type { Account } from '@/types/account'
+import type { DepositRequest } from '@/types/deposit'
 
 const termOptions = [
   { value: 3, label: '3个月 (利率1.1%)' },
@@ -21,11 +22,15 @@ export default function DepositNew() {
   useEffect(() => { fetchAccounts() }, [])
 
   const fetchAccounts = async () => {
-    const res = await accountApi.list()
-    if (res.code === 200) setAccounts(res.data || [])
+    try {
+      const res = await accountApi.list()
+      if (res.code === 200) setAccounts(res.data || [])
+    } catch {
+      message.error('获取账户失败')
+    }
   }
 
-  const handleSubmit = async (values: any) => {
+  const handleSubmit = async (values: DepositRequest) => {
     setLoading(true)
     try {
       const res = await depositApi.create(values)
@@ -43,8 +48,7 @@ export default function DepositNew() {
   }
 
   return (
-    <div style={{ padding: 24, background: '#f0f2f5', minHeight: '100vh' }}>
-      <Card title="新建定期存款" style={{ maxWidth: 500, margin: '0 auto' }}>
+    <Card title="新建定期存款" style={{ maxWidth: 500, margin: '0 auto' }}>
         <Form form={form} onFinish={handleSubmit} layout="vertical">
           <Form.Item name="accountId" label="付款账户" rules={[{ required: true }]}>
             <Select placeholder="选择账户">
@@ -66,6 +70,5 @@ export default function DepositNew() {
           </Form.Item>
         </Form>
       </Card>
-    </div>
   )
 }

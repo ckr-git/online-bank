@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Layout, Menu } from 'antd'
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
 import {
@@ -11,23 +12,28 @@ import {
   CreditCardOutlined,
 } from '@ant-design/icons'
 import { useUserStore } from '@/stores/userStore'
+import { useTranslation } from 'react-i18next'
+import LanguageSwitcher from '@/components/LanguageSwitcher'
+import ThemeToggle from '@/components/ThemeToggle'
 
 const { Sider, Header, Content } = Layout
-
-const menuItems = [
-  { key: '/account', icon: <HomeOutlined />, label: '账户总览' },
-  { key: '/transfer', icon: <SwapOutlined />, label: '转账汇款' },
-  { key: '/payees', icon: <TeamOutlined />, label: '收款人管理' },
-  { key: '/deposit', icon: <BankOutlined />, label: '定期存款' },
-  { key: '/loan', icon: <MoneyCollectOutlined />, label: '贷款服务' },
-  { key: '/finance', icon: <FundOutlined />, label: '理财产品' },
-  { key: '/credit-card', icon: <CreditCardOutlined />, label: '信用卡' },
-]
 
 export default function MainLayout() {
   const navigate = useNavigate()
   const location = useLocation()
   const logout = useUserStore((s) => s.logout)
+  const { t } = useTranslation()
+  const [collapsed, setCollapsed] = useState(false)
+
+  const menuItems = [
+    { key: '/account', icon: <HomeOutlined />, label: t('menu.account') },
+    { key: '/transfer', icon: <SwapOutlined />, label: t('menu.transfer') },
+    { key: '/payees', icon: <TeamOutlined />, label: t('menu.payees') },
+    { key: '/deposit', icon: <BankOutlined />, label: t('menu.deposit') },
+    { key: '/loan', icon: <MoneyCollectOutlined />, label: t('menu.loan') },
+    { key: '/finance', icon: <FundOutlined />, label: t('menu.finance') },
+    { key: '/credit-card', icon: <CreditCardOutlined />, label: t('menu.creditCard') },
+  ]
 
   const handleLogout = () => {
     logout()
@@ -36,8 +42,20 @@ export default function MainLayout() {
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Sider width={220} theme="light">
-        <div style={styles.logo}>在线银行</div>
+      <a href="#main-content" style={{ position: 'absolute', left: -9999, top: 0, zIndex: 999 }}>
+        Skip to content
+      </a>
+      <Sider
+        width={220}
+        theme="light"
+        collapsible
+        collapsed={collapsed}
+        onCollapse={setCollapsed}
+        breakpoint="md"
+        role="navigation"
+        aria-label="Main navigation"
+      >
+        <div style={styles.logo}>{collapsed ? 'OB' : t('common.onlineBank')}</div>
         <Menu
           mode="inline"
           selectedKeys={[location.pathname]}
@@ -47,11 +65,22 @@ export default function MainLayout() {
       </Sider>
       <Layout>
         <Header style={styles.header}>
-          <span style={{ cursor: 'pointer' }} onClick={handleLogout}>
-            <LogoutOutlined /> 退出
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <LanguageSwitcher />
+            <ThemeToggle />
+            <span
+              style={{ cursor: 'pointer' }}
+              onClick={handleLogout}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleLogout() }}
+              role="button"
+              tabIndex={0}
+              aria-label={t('common.logout')}
+            >
+              <LogoutOutlined /> {t('common.logout')}
+            </span>
+          </div>
         </Header>
-        <Content style={styles.content}>
+        <Content id="main-content" style={styles.content}>
           <Outlet />
         </Content>
       </Layout>
@@ -77,6 +106,8 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
   },
   content: {
+    padding: 24,
     background: '#f0f2f5',
+    minHeight: '100vh',
   },
 }

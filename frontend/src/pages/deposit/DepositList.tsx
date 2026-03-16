@@ -23,6 +23,8 @@ export default function DepositList() {
     try {
       const res = await depositApi.list()
       if (res.code === 200) setDeposits(res.data || [])
+    } catch {
+      message.error('获取存款列表失败')
     } finally {
       setLoading(false)
     }
@@ -59,10 +61,8 @@ export default function DepositList() {
   ]
 
   return (
-    <div style={{ padding: 24, background: '#f0f2f5', minHeight: '100vh' }}>
-      <Card title="定期存款" extra={<Button type="primary" onClick={() => navigate('/deposit/new')}>新建存款</Button>}>
+    <Card title="定期存款" extra={<Button type="primary" onClick={() => navigate('/deposit/new')}>新建存款</Button>}>
         <Table dataSource={deposits} columns={columns} rowKey="id" loading={loading} />
       </Card>
-    </div>
   )
 }

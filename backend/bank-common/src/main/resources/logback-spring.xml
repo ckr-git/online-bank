@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <springProperty scope="context" name="appName" source="spring.application.name" defaultValue="unknown"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>{"timestamp":"%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX}","level":"%level","application":"${appName}","thread":"%thread","logger":"%logger{36}","requestId":"%X{requestId:-}","traceId":"%X{traceId:-}","spanId":"%X{spanId:-}","message":"%replace(%replace(%replace(%replace(%msg){'\\\\','\\\\\\\\'}){'\r','\\r'}){'\n','\\n'}){'\"','\\\"'}"}%n</pattern>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

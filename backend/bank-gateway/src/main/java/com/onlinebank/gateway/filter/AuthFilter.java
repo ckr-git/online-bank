@@ -32,7 +32,8 @@ public class AuthFilter implements GlobalFilter, Ordered {
     private static final List<String> WHITE_LIST = List.of(
         "/api/v1/auth/login",
         "/api/v1/auth/register",
-        "/api/v1/auth/sms/send"
+        "/api/v1/auth/sms/send",
+        "/api/v1/admin/auth/login"
     );
 
     @Override
@@ -53,13 +54,29 @@ public class AuthFilter implements GlobalFilter, Ordered {
 
         try {
             String realToken = token.substring(7);
-            Long userId = getUserId(realToken);
-            
-            // 将用户ID传递给下游服务
+            SecretKey key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+            Claims claims = Jwts.parser()
+                .verifyWith(key)
+                .build()
+                .parseSignedClaims(realToken)
+                .getPayload();
+
+            String userId = claims.getSubject();
+            String userType = claims.get("userType", String.class);
+            String roles = claims.get("roles", String.class);
+            if (userType == null || userType.isBlank()) {
+                userType = "CUSTOMER";
+            }
+            if (roles == null || roles.isBlank()) {
+                roles = "ROLE_CUSTOMER";
+            }
+
             ServerHttpRequest request = exchange.getRequest().mutate()
-                .header("X-User-Id", userId.toString())
+                .header("X-User-Id", userId)
+                .header("X-User-Type", userType)
+                .header("X-User-Roles", roles)
                 .build();
-            
+
             return chain.filter(exchange.mutate().request(request).build());
         } catch (ExpiredJwtException e) {
             log.warn("Token expired for path: {}", path);
@@ -75,16 +92,6 @@ public class AuthFilter implements GlobalFilter, Ordered {
             exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
             return exchange.getResponse().setComplete();
         }
-    }
-
-    private Long getUserId(String token) {
-        SecretKey key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
-        Claims claims = Jwts.parser()
-            .verifyWith(key)
-            .build()
-            .parseSignedClaims(token)
-            .getPayload();
-        return Long.parseLong(claims.getSubject());
     }
 
     @Override

@@ -18,6 +18,17 @@ import HoldingList from '@/pages/finance/HoldingList'
 import CardList from '@/pages/creditCard/CardList'
 import CardApply from '@/pages/creditCard/CardApply'
 import BillList from '@/pages/creditCard/BillList'
+import AdminLogin from '@/pages/admin/AdminLogin'
+import AdminLayout from '@/layouts/AdminLayout'
+import AdminGuard from '@/router/AdminGuard'
+import AdminDashboard from '@/pages/admin/AdminDashboard'
+import PendingList from '@/pages/admin/workflow/PendingList'
+import ApprovalDetail from '@/pages/admin/workflow/ApprovalDetail'
+import WorkflowHistory from '@/pages/admin/workflow/WorkflowHistory'
+import AuditLogList from '@/pages/admin/audit/AuditLogList'
+import TransactionReport from '@/pages/admin/report/TransactionReport'
+import OverdueReport from '@/pages/admin/report/OverdueReport'
+import ProductRanking from '@/pages/admin/report/ProductRanking'
 
 export const router = createBrowserRouter([
   { path: '/', element: <Navigate to="/login" replace /> },
@@ -41,6 +52,20 @@ export const router = createBrowserRouter([
       { path: '/credit-card', element: <CardList /> },
       { path: '/credit-card/apply', element: <CardApply /> },
       { path: '/credit-card/:id/bills', element: <BillList /> },
+    ],
+  },
+  { path: '/admin/login', element: <AdminLogin /> },
+  {
+    element: <AdminGuard><AdminLayout /></AdminGuard>,
+    children: [
+      { path: '/admin/dashboard', element: <AdminDashboard /> },
+      { path: '/admin/workflow/pending', element: <PendingList /> },
+      { path: '/admin/workflow/:id', element: <ApprovalDetail /> },
+      { path: '/admin/workflow/history', element: <WorkflowHistory /> },
+      { path: '/admin/audit', element: <AuditLogList /> },
+      { path: '/admin/reports/transaction', element: <TransactionReport /> },
+      { path: '/admin/reports/overdue', element: <OverdueReport /> },
+      { path: '/admin/reports/products', element: <ProductRanking /> },
     ],
   },
   { path: '*', element: <Navigate to="/account" replace /> },

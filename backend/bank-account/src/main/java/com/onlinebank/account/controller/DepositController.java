@@ -3,6 +3,7 @@ package com.onlinebank.account.controller;
 import com.onlinebank.account.dto.DepositRequest;
 import com.onlinebank.account.dto.DepositVO;
 import com.onlinebank.account.service.DepositService;
+import com.onlinebank.common.audit.Audited;
 import com.onlinebank.common.result.Result;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,7 @@ public class DepositController {
 
     private final DepositService depositService;
 
+    @Audited(action = "DEPOSIT_CREATE", resourceType = "DEPOSIT")
     @PostMapping
     public Result<Long> create(
             @RequestHeader("X-User-Id") Long userId,
@@ -35,6 +37,7 @@ public class DepositController {
         return Result.success(depositService.getById(userId, id));
     }
 
+    @Audited(action = "DEPOSIT_WITHDRAW", resourceType = "DEPOSIT")
     @PostMapping("/{id}/withdraw")
     public Result<Void> withdraw(
             @RequestHeader("X-User-Id") Long userId,

@@ -4,17 +4,131 @@ server:
 spring:
   application:
     name: bank-gateway
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      password: ${SPRING_DATA_REDIS_PASSWORD:redis_pass_123}
   cloud:
     gateway:
+      default-filters:
+        - name: RequestRateLimiter
+          args:
+            key-resolver: '#{@apiKeyResolver}'
+            redis-rate-limiter.replenishRate: 100
+            redis-rate-limiter.burstCapacity: 200
+            status-code: TOO_MANY_REQUESTS
       routes:
         - id: auth-service
-          uri: http://localhost:8081
+          uri: ${AUTH_SERVICE_URL:http://localhost:8081}
           predicates:
             - Path=/api/v1/auth/**
-        - id: account-service
-          uri: http://localhost:8083
+          filters:
+            - name: RequestRateLimiter
+              args:
+                key-resolver: '#{@ipKeyResolver}'
+                redis-rate-limiter.replenishRate: 10
+                redis-rate-limiter.burstCapacity: 20
+                status-code: TOO_MANY_REQUESTS
+        - id: admin-workflow-service
+          uri: ${WORKFLOW_SERVICE_URL:http://localhost:8084}
           predicates:
-            - Path=/api/v1/account/**,/api/v1/transfer/**,/api/v1/payees/**,/api/v1/deposit/**,/api/v1/loan/**,/api/v1/finance/**,/api/v1/credit-card/**
+            - Path=/api/v1/admin/workflow/**
+        - id: admin-audit-service
+          uri: ${ACCOUNT_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/v1/admin/audit/**
+        - id: admin-risk-service
+          uri: ${RISK_SERVICE_URL:http://localhost:8086}
+          predicates:
+            - Path=/api/v1/admin/risk/**
+        - id: admin-ledger-service
+          uri: ${LEDGER_SERVICE_URL:http://localhost:8087}
+          predicates:
+            - Path=/api/v1/admin/ledger/**
+        - id: admin-reporting-service
+          uri: ${REPORTING_SERVICE_URL:http://localhost:8088}
+          predicates:
+            - Path=/api/v1/admin/reporting/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: reporting-cb
+                fallbackUri: forward:/fallback/reporting
+        - id: sensitive-account-service
+          uri: ${ACCOUNT_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/v1/transfer/**,/api/v1/loan/**,/api/v1/credit-card/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                key-resolver: '#{@userKeyResolver}'
+                redis-rate-limiter.replenishRate: 20
+                redis-rate-limiter.burstCapacity: 40
+                status-code: TOO_MANY_REQUESTS
+        - id: account-service
+          uri: ${ACCOUNT_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/v1/account/**,/api/v1/payees/**,/api/v1/deposit/**,/api/v1/finance/**
+        - id: risk-service
+          uri: ${RISK_SERVICE_URL:http://localhost:8086}
+          predicates:
+            - Path=/api/v1/risk/**
+        - id: ledger-service
+          uri: ${LEDGER_SERVICE_URL:http://localhost:8087}
+          predicates:
+            - Path=/api/v1/ledger/**
+        - id: workflow-service
+          uri: ${WORKFLOW_SERVICE_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/v1/workflow/**
+        - id: notification-service
+          uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8085}
+          predicates:
+            - Path=/api/v1/notification/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: notification-cb
+                fallbackUri: forward:/fallback/notification
+        - id: admin-auth-service
+          uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/v1/admin/**
 
 jwt:
   secret: ${JWT_SECRET:your-256-bit-secret-key-for-jwt-token-signing}
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 30s
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+    instances:
+      notification-cb:
+        baseConfig: default
+        slidingWindowSize: 5
+        failureRateThreshold: 60
+        waitDurationInOpenState: 10s
+      reporting-cb:
+        baseConfig: default
+        slidingWindowSize: 5
+        failureRateThreshold: 60
+        waitDurationInOpenState: 10s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+  metrics:
+    tags:
+      application: ${spring.application.name}

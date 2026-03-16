@@ -1,0 +1,17 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: bank-services
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - bank-gateway:8082
+          - bank-auth:8081
+          - bank-account:8083
+          - bank-workflow:8084
+          - bank-notification:8085
+          - bank-risk:8086
+          - bank-ledger:8087
+          - bank-reporting:8088

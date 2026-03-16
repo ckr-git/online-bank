@@ -21,23 +21,36 @@ export default function FinanceBuy() {
 
   useEffect(() => {
     if (id) fetchProduct()
-    fetchAccounts()
   }, [id])
 
+  useEffect(() => {
+    fetchAccounts()
+  }, [])
+
   const fetchProduct = async () => {
-    const res = await financeApi.getProduct(id!)
-    if (res.code === 200) setProduct(res.data)
+    try {
+      const res = await financeApi.getProduct(id!)
+      if (res.code === 200) setProduct(res.data)
+    } catch {
+      message.error('获取产品信息失败')
+    }
   }
 
   const fetchAccounts = async () => {
-    const res = await accountApi.list()
-    if (res.code === 200) setAccounts(res.data || [])
+    try {
+      const res = await accountApi.list()
+      if (res.code === 200) setAccounts(res.data || [])
+    } catch {
+      message.error('获取账户列表失败')
+    }
   }
 
   const onFinish = async (values: { accountId: string | number; amount: number }) => {
     setLoading(true)
     try {
-      const req: FinanceBuyRequest = { accountId: values.accountId, productId: id!, amount: values.amount }
+      const req: FinanceBuyRequest = {
+        accountId: values.accountId, productId: id!, amount: values.amount,
+      }
       const res = await financeApi.buy(req)
       if (res.code === 200) {
         setSuccess(true)
@@ -53,26 +66,23 @@ export default function FinanceBuy() {
 
   if (success) {
     return (
-      <div style={{ padding: 24, background: '#f0f2f5', minHeight: '100vh' }}>
-        <Card>
-          <Result
-            status="success"
-            title="购买成功"
-            subTitle="您的理财产品已购买成功"
-            extra={[
-              <Button type="primary" key="holdings" onClick={() => navigate('/finance/holdings')}>
-                查看我的持仓
-              </Button>,
-            ]}
-          />
-        </Card>
-      </div>
+      <Card>
+        <Result
+          status="success"
+          title="购买成功"
+          subTitle="您的理财产品已购买成功"
+          extra={[
+            <Button type="primary" key="holdings" onClick={() => navigate('/finance/holdings')}>
+              查看我的持仓
+            </Button>,
+          ]}
+        />
+      </Card>
     )
   }
 
   return (
-    <div style={{ padding: 24, background: '#f0f2f5', minHeight: '100vh' }}>
-      <Card title="购买理财产品" style={{ maxWidth: 600, margin: '0 auto' }}>
+    <Card title="购买理财产品" style={{ maxWidth: 600, margin: '0 auto' }}>
         {product && (
           <Descriptions bordered size="small" style={{ marginBottom: 24 }}>
             <Descriptions.Item label="产品名称">{product.productName}</Descriptions.Item>
@@ -82,7 +92,8 @@ export default function FinanceBuy() {
             <Descriptions.Item label="产品类型">{product.productTypeName}</Descriptions.Item>
             <Descriptions.Item label="起购金额">¥{product.minAmount.toFixed(2)}</Descriptions.Item>
             <Descriptions.Item label="预期收益">
-              {(product.expectedRateMin * 100).toFixed(2)}%-{(product.expectedRateMax * 100).toFixed(2)}%
+              {(product.expectedRateMin * 100).toFixed(2)}%
+              -{(product.expectedRateMax * 100).toFixed(2)}%
             </Descriptions.Item>
             <Descriptions.Item label="期限">{product.term ? `${product.term}天` : '活期'}</Descriptions.Item>
           </Descriptions>
@@ -115,6 +126,5 @@ export default function FinanceBuy() {
           </Form.Item>
         </Form>
       </Card>
-    </div>
   )
 }

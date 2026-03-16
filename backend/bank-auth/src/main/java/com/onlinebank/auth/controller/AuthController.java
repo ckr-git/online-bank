@@ -4,6 +4,7 @@ import com.onlinebank.auth.dto.LoginRequest;
 import com.onlinebank.auth.dto.LoginResponse;
 import com.onlinebank.auth.dto.RegisterRequest;
 import com.onlinebank.auth.service.AuthService;
+import com.onlinebank.common.audit.Audited;
 import com.onlinebank.common.result.Result;
 import com.onlinebank.common.exception.BizException;
 import com.onlinebank.common.result.ResultCode;
@@ -18,11 +19,13 @@ public class AuthController {
 
     private final AuthService authService;
 
+    @Audited(action = "USER_REGISTER", resourceType = "USER")
     @PostMapping("/register")
     public Result<Long> register(@Valid @RequestBody RegisterRequest request) {
         return Result.success(authService.register(request));
     }
 
+    @Audited(action = "USER_LOGIN", resourceType = "AUTH")
     @PostMapping("/login")
     public Result<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return Result.success(authService.login(request));

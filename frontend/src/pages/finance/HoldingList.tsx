@@ -52,12 +52,12 @@ export default function HoldingList() {
         <span style={{ color: v >= 0 ? '#52c41a' : '#f5222d' }}>
           {v >= 0 ? '+' : ''}¥{v.toFixed(2)}
         </span>
-      )},
+      ) },
     { title: '购买日期', dataIndex: 'buyDate', key: 'buyDate' },
     { title: '状态', dataIndex: 'status', key: 'status',
       render: (v: number, r: FinanceHolding) => (
         <Tag color={statusColorMap[v]}>{r.statusName}</Tag>
-      )},
+      ) },
     {
       title: '操作', key: 'action',
       render: (_: any, record: FinanceHolding) => record.status === 1 && (
@@ -69,13 +69,11 @@ export default function HoldingList() {
   ]
 
   return (
-    <div style={{ padding: 24, background: '#f0f2f5', minHeight: '100vh' }}>
-      <Card
+    <Card
         title="我的持仓"
         extra={<Button type="primary" onClick={() => navigate('/finance')}>购买理财</Button>}
       >
         <Table dataSource={holdings} columns={columns} rowKey="id" loading={loading} />
       </Card>
-    </div>
   )
 }

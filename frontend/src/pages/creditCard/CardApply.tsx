@@ -34,26 +34,23 @@ export default function CardApply() {
 
   if (success) {
     return (
-      <div style={{ padding: 24, background: '#f0f2f5', minHeight: '100vh' }}>
-        <Card>
-          <Result
-            status="success"
-            title="信用卡申请已提交"
-            subTitle="我们将在1-3个工作日内审核您的申请"
-            extra={[
-              <Button type="primary" key="list" onClick={() => navigate('/credit-card')}>
-                查看我的信用卡
-              </Button>,
-            ]}
-          />
-        </Card>
-      </div>
+      <Card>
+        <Result
+          status="success"
+          title="信用卡申请已提交"
+          subTitle="我们将在1-3个工作日内审核您的申请"
+          extra={[
+            <Button type="primary" key="list" onClick={() => navigate('/credit-card')}>
+              查看我的信用卡
+            </Button>,
+          ]}
+        />
+      </Card>
     )
   }
 
   return (
-    <div style={{ padding: 24, background: '#f0f2f5', minHeight: '100vh' }}>
-      <Card title="申请信用卡" style={{ maxWidth: 500, margin: '0 auto' }}>
+    <Card title="申请信用卡" style={{ maxWidth: 500, margin: '0 auto' }}>
         <Form form={form} layout="vertical" onFinish={onFinish}>
           <Form.Item
             name="cardType"
@@ -69,6 +66,5 @@ export default function CardApply() {
           </Form.Item>
         </Form>
       </Card>
-    </div>
   )
 }

@@ -79,7 +79,7 @@ export default function BillList() {
   ]
 
   return (
-    <div style={{ padding: 24, background: '#f0f2f5', minHeight: '100vh' }}>
+    <>
       <Card title="账单明细" extra={<Button onClick={() => navigate('/credit-card')}>返回</Button>}>
         <Table dataSource={bills} columns={columns} rowKey="id" loading={loading} />
       </Card>
@@ -91,6 +91,6 @@ export default function BillList() {
           </Form.Item>
         </Form>
       </Modal>
-    </div>
+    </>
   )
 }

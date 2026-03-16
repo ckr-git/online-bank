@@ -1,6 +1,7 @@
 package com.onlinebank.account.controller;
 
 import com.onlinebank.account.dto.*;
+import com.onlinebank.common.audit.Audited;
 import com.onlinebank.account.service.CreditCardService;
 import com.onlinebank.common.result.Result;
 import jakarta.validation.Valid;
@@ -15,6 +16,7 @@ public class CreditCardController {
 
     private final CreditCardService creditCardService;
 
+    @Audited(action = "CREDIT_CARD_APPLY", resourceType = "CREDIT_CARD")
     @PostMapping("/apply")
     public Result<Long> apply(
             @RequestHeader("X-User-Id") Long userId,
@@ -41,6 +43,7 @@ public class CreditCardController {
         return Result.success(creditCardService.getBills(userId, id));
     }
 
+    @Audited(action = "CREDIT_CARD_REPAY", resourceType = "CREDIT_BILL")
     @PostMapping("/repay")
     public Result<Void> repay(
             @RequestHeader("X-User-Id") Long userId,

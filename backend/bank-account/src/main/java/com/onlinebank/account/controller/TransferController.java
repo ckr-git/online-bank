@@ -4,6 +4,7 @@ import com.onlinebank.account.dto.PayeeRequest;
 import com.onlinebank.account.dto.TransferRequest;
 import com.onlinebank.account.entity.Payee;
 import com.onlinebank.account.service.TransferService;
+import com.onlinebank.common.audit.Audited;
 import com.onlinebank.common.result.Result;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ public class TransferController {
 
     private final TransferService transferService;
 
+    @Audited(action = "TRANSFER_EXECUTE", resourceType = "TRANSFER")
     @PostMapping("/transfer")
     public Result<String> transfer(
             @RequestHeader("X-User-Id") Long userId,

@@ -23,6 +23,8 @@ export default function CardList() {
     try {
       const res = await creditCardApi.list()
       if (res.code === 200) setCards(res.data || [])
+    } catch {
+      message.error('获取信用卡列表失败')
     } finally {
       setLoading(false)
     }
@@ -53,12 +55,13 @@ export default function CardList() {
   ]
 
   return (
-    <div style={{ padding: 24, background: '#f0f2f5', minHeight: '100vh' }}>
-      <Card title="我的信用卡" extra={
-        <Button type="primary" onClick={() => navigate('/credit-card/apply')}>申请信用卡</Button>
-      }>
+    <Card
+        title="我的信用卡"
+        extra={
+          <Button type="primary" onClick={() => navigate('/credit-card/apply')}>申请信用卡</Button>
+      }
+      >
         <Table dataSource={cards} columns={columns} rowKey="id" loading={loading} />
       </Card>
-    </div>
   )
 }

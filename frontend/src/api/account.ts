@@ -7,11 +7,11 @@ export const accountApi = {
     return request.get('/account/list')
   },
 
-  detail(id: number): Promise<ApiResponse<Account>> {
+  detail(id: string | number): Promise<ApiResponse<Account>> {
     return request.get(`/account/${id}`)
   },
 
-  transactions(id: number, page = 1, size = 10): Promise<ApiResponse<Transaction[]>> {
+  transactions(id: string | number, page = 1, size = 10): Promise<ApiResponse<Transaction[]>> {
     return request.get(`/account/${id}/transactions`, { params: { page, size } })
   },
 }

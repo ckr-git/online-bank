@@ -1,0 +1,23 @@
+{
+  "project": {
+    "name": "Online Bank System",
+    "stack": "React 18 + Vite + Ant Design + Zustand (frontend) / Spring Boot 3.2 + MyBatis-Plus + PostgreSQL + Redis (backend)",
+    "arch": "microservice",
+    "deploy": "docker",
+    "services": [
+      { "name": "frontend", "port": 8080, "type": "frontend", "status": "up" },
+      { "name": "bank-gateway", "port": 8082, "type": "backend", "status": "up" },
+      { "name": "bank-auth", "port": 8081, "type": "backend", "status": "up" },
+      { "name": "bank-account", "port": 8083, "type": "backend", "status": "up" },
+      { "name": "bank-workflow", "port": 8084, "type": "backend", "status": "down" },
+      { "name": "bank-notification", "port": 8085, "type": "backend", "status": "down" },
+      { "name": "postgres", "port": 15432, "type": "db", "status": "up" },
+      { "name": "redis", "port": 16379, "type": "db", "status": "up" }
+    ],
+    "url": "http://localhost:8080"
+  },
+  "phase": "roots_done",
+  "loops": [],
+  "branches": [],
+  "results": { "pass": 0, "fail": 0, "skip": 0, "fixed": 0 }
+}
