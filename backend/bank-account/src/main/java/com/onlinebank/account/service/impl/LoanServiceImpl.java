@@ -10,9 +10,13 @@ import com.onlinebank.account.entity.Loan;
 import com.onlinebank.account.entity.RepaymentPlan;
 import com.onlinebank.account.mapper.LoanMapper;
 import com.onlinebank.account.mapper.RepaymentPlanMapper;
+import com.onlinebank.account.client.RiskServiceClient;
+import com.onlinebank.account.client.dto.RiskEvaluateRequest;
+import com.onlinebank.account.client.dto.RiskEvaluateResponse;
 import com.onlinebank.account.service.LoanService;
 import com.onlinebank.common.exception.BizException;
 import com.onlinebank.common.outbox.OutboxRepository;
+import com.onlinebank.common.result.Result;
 import com.onlinebank.common.result.ResultCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +30,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -36,6 +41,7 @@ public class LoanServiceImpl implements LoanService {
     private final LoanMapper loanMapper;
     private final RepaymentPlanMapper repaymentPlanMapper;
     private final OutboxRepository outboxRepository;
+    private final RiskServiceClient riskServiceClient;
 
     private static final Map<Integer, String> PRODUCT_TYPE_MAP = Map.of(
         1, "信用贷", 2, "房贷", 3, "车贷"
@@ -63,6 +69,20 @@ public class LoanServiceImpl implements LoanService {
         if (rateRange == null) {
             throw new BizException(ResultCode.PARAM_ERROR);
         }
+
+        // Risk check before creating loan record
+        RiskEvaluateRequest riskReq = new RiskEvaluateRequest();
+        riskReq.setRequestId(UUID.randomUUID().toString());
+        riskReq.setBizType("LOAN");
+        riskReq.setUserId(userId);
+        riskReq.setAmount(request.getAmount());
+        Result<RiskEvaluateResponse> riskResult = riskServiceClient.evaluate(riskReq);
+        RiskEvaluateResponse riskDecision = riskResult.getData();
+
+        if ("REJECT".equals(riskDecision.getDecision())) {
+            throw new BizException(ResultCode.LOAN_RISK_REJECTED);
+        }
+
         BigDecimal rate = rateRange[0];
 
         Loan loan = new Loan();

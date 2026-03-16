@@ -8,9 +8,13 @@ import com.onlinebank.account.entity.CreditBill;
 import com.onlinebank.account.entity.CreditCard;
 import com.onlinebank.account.mapper.CreditBillMapper;
 import com.onlinebank.account.mapper.CreditCardMapper;
+import com.onlinebank.account.client.RiskServiceClient;
+import com.onlinebank.account.client.dto.RiskEvaluateRequest;
+import com.onlinebank.account.client.dto.RiskEvaluateResponse;
 import com.onlinebank.account.service.CreditCardService;
 import com.onlinebank.common.exception.BizException;
 import com.onlinebank.common.outbox.OutboxRepository;
+import com.onlinebank.common.result.Result;
 import com.onlinebank.common.result.ResultCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -22,6 +26,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.security.SecureRandom;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -32,6 +37,7 @@ public class CreditCardServiceImpl implements CreditCardService {
     private final CreditCardMapper cardMapper;
     private final CreditBillMapper billMapper;
     private final OutboxRepository outboxRepository;
+    private final RiskServiceClient riskServiceClient;
 
     private static final Map<Integer, String> CARD_TYPE_MAP = Map.of(
         1, "普卡", 2, "金卡", 3, "白金卡"
@@ -53,6 +59,19 @@ public class CreditCardServiceImpl implements CreditCardService {
     public Long apply(Long userId, CreditCardApplyRequest request) {
         BigDecimal limit = CARD_LIMIT_MAP.get(request.getCardType());
         if (limit == null) {
+            throw new BizException(ResultCode.PARAM_ERROR);
+        }
+
+        // Risk check before creating card record
+        RiskEvaluateRequest riskReq = new RiskEvaluateRequest();
+        riskReq.setRequestId(UUID.randomUUID().toString());
+        riskReq.setBizType("CREDIT_CARD");
+        riskReq.setUserId(userId);
+        riskReq.setAmount(limit);
+        Result<RiskEvaluateResponse> riskResult = riskServiceClient.evaluate(riskReq);
+        RiskEvaluateResponse riskDecision = riskResult.getData();
+
+        if ("REJECT".equals(riskDecision.getDecision())) {
             throw new BizException(ResultCode.PARAM_ERROR);
         }
 

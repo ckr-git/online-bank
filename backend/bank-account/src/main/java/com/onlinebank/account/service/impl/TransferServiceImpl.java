@@ -10,9 +10,13 @@ import com.onlinebank.account.entity.Transaction;
 import com.onlinebank.account.mapper.AccountMapper;
 import com.onlinebank.account.mapper.PayeeMapper;
 import com.onlinebank.account.mapper.TransactionMapper;
+import com.onlinebank.account.client.RiskServiceClient;
+import com.onlinebank.account.client.dto.RiskEvaluateRequest;
+import com.onlinebank.account.client.dto.RiskEvaluateResponse;
 import com.onlinebank.account.service.TransferService;
 import com.onlinebank.common.exception.BizException;
 import com.onlinebank.common.outbox.OutboxRepository;
+import com.onlinebank.common.result.Result;
 import com.onlinebank.common.result.ResultCode;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,6 +27,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -33,6 +38,7 @@ public class TransferServiceImpl implements TransferService {
     private final TransactionMapper transactionMapper;
     private final PayeeMapper payeeMapper;
     private final OutboxRepository outboxRepository;
+    private final RiskServiceClient riskServiceClient;
 
     private static final BigDecimal SINGLE_LIMIT = new BigDecimal("50000");
 
@@ -43,6 +49,33 @@ public class TransferServiceImpl implements TransferService {
             throw new BizException(ResultCode.TRANSFER_LIMIT_EXCEEDED);
         }
 
+        // Risk check before acquiring row locks
+        RiskEvaluateRequest riskReq = new RiskEvaluateRequest();
+        riskReq.setRequestId(UUID.randomUUID().toString());
+        riskReq.setBizType("TRANSFER");
+        riskReq.setUserId(userId);
+        riskReq.setAmount(request.getAmount());
+        Result<RiskEvaluateResponse> riskResult = riskServiceClient.evaluate(riskReq);
+        RiskEvaluateResponse riskDecision = riskResult.getData();
+
+        if ("REJECT".equals(riskDecision.getDecision())) {
+            throw new BizException(ResultCode.TRANSFER_RISK_REJECTED);
+        }
+        if ("REVIEW".equals(riskDecision.getDecision())) {
+            log.info("Transfer requires manual review for userId={}, amount={}, rules={}",
+                    userId, request.getAmount(), riskDecision.getMatchedRules());
+            // Create pending transfer record and start workflow
+            String txNo = "TX" + System.currentTimeMillis() + IdUtil.fastSimpleUUID().substring(0, 8);
+            outboxRepository.save("TRANSFER", txNo, "WORKFLOW_START_REQUEST", Map.of(
+                    "definitionName", "HIGH_VALUE_TRANSFER",
+                    "bizType", "TRANSFER",
+                    "bizId", txNo,
+                    "initiatorId", userId
+            ));
+            return txNo;
+        }
+
+        // PASS — proceed with normal transfer
         Account fromAcc = accountMapper.selectOne(
             new LambdaQueryWrapper<Account>()
                 .eq(Account::getAccountNo, request.getFromAccount())
